@@ -1,6 +1,11 @@
 package main
 
-import "time"
+import (
+	"bytes"
+	"encoding/gob"
+	"log"
+	"time"
+)
 
 type Block struct {
 	Timestamp     int64
@@ -19,20 +24,29 @@ func NewBlock(data string, prevBlockHash []byte) *Block {
 	return block
 }
 
-type BlockChain struct {
-	blocks []*Block
-}
+func (b *Block) Serialize() []byte {
+	var result bytes.Buffer
 
-func (bc *BlockChain) AddBlock(data string) {
-	prevBlock := bc.blocks[len(bc.blocks)-1]
-	newBlock := NewBlock(data, prevBlock.Hash)
-	bc.blocks = append(bc.blocks, newBlock)
+	encoder := gob.NewEncoder(&result)
+	err := encoder.Encode(b)
+	if err != nil {
+		log.Fatal("Failed to encode")
+	}
+
+	return result.Bytes()
 }
 
 func NewGenesisBlock() *Block {
 	return NewBlock("Genesis Block", []byte{})
 }
 
-func NewBlockChain() *BlockChain {
-	return &BlockChain{[]*Block{NewGenesisBlock()}}
+func DeserializeBlock(d []byte) *Block {
+	var block *Block
+	decoder := gob.NewDecoder(bytes.NewReader(d))
+	err := decoder.Decode(&block)
+	if err != nil {
+		log.Fatal("Failed to decode")
+	}
+
+	return block
 }
