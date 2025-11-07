@@ -22,7 +22,7 @@ func (bci *BlockchainIterator) Next() *Block {
 	})
 
 	if err != nil {
-		log.Fatal("failed to get next block")
+		log.Panic(err)
 	}
 
 	bci.currentHash = block.PrevBlockHash
