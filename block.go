@@ -50,7 +50,8 @@ func (b *Block) HashTransaction() []byte {
 }
 
 func NewGenesisBlock(coinbase *Transaction) *Block {
-	return NewBlock([]*Transaction{coinbase}, []byte{})
+	genesisBlock := NewBlock([]*Transaction{coinbase}, []byte{})
+	return genesisBlock
 }
 
 func DeserializeBlock(d []byte) *Block {
