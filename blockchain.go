@@ -17,7 +17,7 @@ type Blockchain struct {
 	db  *bolt.DB
 }
 
-func (bc *Blockchain) MineBlock(transactions []*Transaction) {
+func (bc *Blockchain) MineBlock(transactions []*Transaction) *Block {
 	var lastHash []byte
 
 	for _, tx := range transactions {
@@ -33,7 +33,7 @@ func (bc *Blockchain) MineBlock(transactions []*Transaction) {
 	})
 
 	if err != nil {
-		log.Fatal("Failed to view db")
+		log.Panic("Failed to view db")
 	}
 
 	newBlock := NewBlock(transactions, lastHash)
@@ -44,13 +44,15 @@ func (bc *Blockchain) MineBlock(transactions []*Transaction) {
 		err = b.Put([]byte("l"), newBlock.Hash)
 
 		if err != nil {
-			log.Fatal("Failed to put db")
+			log.Panic("Failed to put db")
 		}
 
 		bc.tip = newBlock.Hash
 
 		return nil
 	})
+
+	return newBlock
 }
 
 func (bc *Blockchain) Iterator() *BlockchainIterator {
@@ -129,8 +131,8 @@ func CreateBlockchain(address string) *Blockchain {
 	return &bc
 }
 
-func (bc *Blockchain) FindUnspentTransactions(pubKeyHash []byte) []Transaction {
-	var unspentTXs []Transaction
+func (bc *Blockchain) FindUTXO() map[string]TXOutputs {
+	UTXO := make(map[string]TXOutputs)
 	spentTXOs := make(map[string][]int)
 	bci := bc.Iterator()
 
@@ -141,29 +143,28 @@ func (bc *Blockchain) FindUnspentTransactions(pubKeyHash []byte) []Transaction {
 			txID := hex.EncodeToString(tx.ID)
 
 		Outputs:
-			for outputIdx, output := range tx.Vout {
+			for outIdx, out := range tx.Vout {
 				// was the output spent?
 				if spentTXOs[txID] != nil {
 					for _, spentOutput := range spentTXOs[txID] {
-						if spentOutput == outputIdx {
+						if spentOutput == outIdx {
 							continue Outputs
 						}
 					}
 				}
 
-				if output.IsLockedWithKey(pubKeyHash) {
-					unspentTXs = append(unspentTXs, *tx)
-				}
+				outs := UTXO[txID]
+				outs.Outputs = append(outs.Outputs, out)
+				UTXO[txID] = outs
 			}
 
 			if tx.IsCoinbase() == false {
-				for _, input := range tx.Vin {
-					if input.UsesKey(pubKeyHash) {
-						inTxID := hex.EncodeToString(input.Txid)
-						spentTXOs[inTxID] = append(spentTXOs[inTxID], input.Vout)
-					}
+				for _, in := range tx.Vin {
+					inTxID := hex.EncodeToString(in.Txid)
+					spentTXOs[inTxID] = append(spentTXOs[inTxID], in.Vout)
 				}
 			}
+
 		}
 
 		if len(block.PrevBlockHash) == 0 {
@@ -171,43 +172,7 @@ func (bc *Blockchain) FindUnspentTransactions(pubKeyHash []byte) []Transaction {
 		}
 	}
 
-	return unspentTXs
-}
-
-func (bc *Blockchain) FindUTXO(pubKeyHash []byte) []TXOutput {
-	var UTXOs []TXOutput
-	unspentTransactions := bc.FindUnspentTransactions(pubKeyHash)
-
-	for _, tx := range unspentTransactions {
-		for _, out := range tx.Vout {
-			if out.IsLockedWithKey(pubKeyHash) {
-				UTXOs = append(UTXOs, out)
-			}
-		}
-	}
-	return UTXOs
-}
-
-func (bc *Blockchain) FindSpendableOutputs(pubKeyHash []byte, amount int) (int, map[string][]int) {
-	unspentOutputs := make(map[string][]int)
-	unspentTXs := bc.FindUnspentTransactions(pubKeyHash)
-	accumulated := 0
-
-Work:
-	for _, tx := range unspentTXs {
-		txID := hex.EncodeToString(tx.ID)
-		for outIdx, out := range tx.Vout {
-			if out.IsLockedWithKey(pubKeyHash) && accumulated < amount {
-				accumulated += out.Value
-				unspentOutputs[txID] = append(unspentOutputs[txID], outIdx)
-
-				if accumulated >= amount {
-					break Work
-				}
-			}
-		}
-	}
-	return accumulated, unspentOutputs
+	return UTXO
 }
 
 func (bc *Blockchain) FindTransaction(ID []byte) (Transaction, error) {
@@ -245,6 +210,10 @@ func (bc *Blockchain) SignTransaction(tx *Transaction, privKey ecdsa.PrivateKey)
 }
 
 func (bc *Blockchain) VerifyTransaction(tx *Transaction) bool {
+	if tx.IsCoinbase() {
+		return true
+	}
+
 	prevTXs := make(map[string]Transaction)
 
 	for _, vin := range tx.Vin {

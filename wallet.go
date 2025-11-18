@@ -60,7 +60,7 @@ func newKeyPair() ([]byte, []byte) {
 	curve := elliptic.P256()
 	private, err := ecdsa.GenerateKey(curve, rand.Reader)
 	if err != nil {
-		log.Fatal(err)
+		log.Panic(err)
 	}
 	// D = private scalar
 	privBytes := private.D.Bytes()
@@ -75,7 +75,7 @@ func HashPubKey(pubKey []byte) []byte {
 	RIPEMD160Hasher := ripemd160.New()
 	_, err := RIPEMD160Hasher.Write(publicSHA256[:])
 	if err != nil {
-		log.Fatal(err)
+		log.Panic(err)
 	}
 	publicRIPEM160 := RIPEMD160Hasher.Sum(nil)
 	return publicRIPEM160

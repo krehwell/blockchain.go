@@ -31,7 +31,7 @@ func (b *Block) Serialize() []byte {
 	encoder := gob.NewEncoder(&result)
 	err := encoder.Encode(b)
 	if err != nil {
-		log.Fatal("Failed to encode")
+		log.Panic("Failed to encode")
 	}
 
 	return result.Bytes()
@@ -59,7 +59,7 @@ func DeserializeBlock(d []byte) *Block {
 	decoder := gob.NewDecoder(bytes.NewReader(d))
 	err := decoder.Decode(&block)
 	if err != nil {
-		log.Fatal("Failed to decode")
+		log.Panic("Failed to decode")
 	}
 
 	return block

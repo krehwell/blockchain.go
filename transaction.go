@@ -26,7 +26,12 @@ type Transaction struct {
 
 func NewCoinbaseTX(to, data string) *Transaction {
 	if data == "" {
-		data = fmt.Sprintf("Reward to '%s'", to)
+		randData := make([]byte, 20)
+		_, err := rand.Read(randData)
+		if err != nil {
+			log.Panic(err)
+		}
+		data = fmt.Sprintf("%x", randData)
 	}
 
 	txout := NewTXOutput(subsidy, to)
@@ -177,31 +182,31 @@ func (tx *Transaction) TrimmedCopy() Transaction {
 	return txCopy
 }
 
-func NewUTXOTransaction(from, to string, amount int, bc *Blockchain) *Transaction {
+func NewUTXOTransaction(from, to string, amount int, UTXOSet *UTXOSet) *Transaction {
 	var inputs []TXInput
 	var outputs []TXOutput
 
 	wallets, err := NewWallets()
 	if err != nil {
-		log.Fatal(err)
+		log.Panic(err)
 	}
 
 	wallet := wallets.GetWallet(from)
 	pubKeyHash := HashPubKey(wallet.PublicKey)
-	acc, validateOutputs := bc.FindSpendableOutputs(pubKeyHash, amount)
+	acc, toSpentOutputs := UTXOSet.FindSpendableOutputs(pubKeyHash, amount)
 
 	if acc < amount {
 		log.Panic("ERROR: not enough funds")
 	}
 
 	// build a list of inputs
-	for txid, outputs := range validateOutputs {
+	for txid, toSpentOutput := range toSpentOutputs {
 		txID, err := hex.DecodeString(txid)
 		if err != nil {
-			log.Fatal(err)
+			log.Panic(err)
 		}
 
-		for _, out := range outputs {
+		for _, out := range toSpentOutput {
 			input := TXInput{txID, out, nil, wallet.PublicKey}
 			inputs = append(inputs, input)
 		}
@@ -214,7 +219,7 @@ func NewUTXOTransaction(from, to string, amount int, bc *Blockchain) *Transactio
 
 	tx := Transaction{nil, inputs, outputs}
 	tx.ID = tx.Hash()
-	bc.SignTransaction(&tx, *wallet.GetPrivateKey())
+	UTXOSet.Blockchain.SignTransaction(&tx, *wallet.GetPrivateKey())
 	return &tx
 }
 
