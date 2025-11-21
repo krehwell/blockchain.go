@@ -1,0 +1,25 @@
+# Go build artifacts
+/bin/
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+*.test
+
+go.work
+go.work.sum
+
+.vim/
+.vscode/
+
+.DS_Store
+
+.git/
+
+dbFile/
+wallet.dat
+
+blockchain
+
