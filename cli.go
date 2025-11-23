@@ -126,7 +126,7 @@ func (cli *CLI) send(from, to string, amount int) {
 	defer bc.db.Close()
 
 	tx := NewUTXOTransaction(from, to, amount, &UTXOSet)
-	cbTx := NewCoinbaseTX(from, "")
+	cbTx := NewCoinbaseTX(from, "") // the miner reward
 	txs := []*Transaction{cbTx, tx}
 
 	newBlock := bc.MineBlock(txs)
