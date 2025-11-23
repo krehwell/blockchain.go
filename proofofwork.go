@@ -13,7 +13,7 @@ type ProofOfWork struct {
 	target *big.Int
 }
 
-const targetBits = 24
+const targetBits = 16
 
 func NewProofOfWork(b *Block) *ProofOfWork {
 	target := big.NewInt(1)
