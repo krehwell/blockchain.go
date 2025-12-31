@@ -18,8 +18,7 @@ go.work.sum
 
 .git/
 
-dbFile
-wallet.dat
-
 blockchain
 
+*.db
+*.dat

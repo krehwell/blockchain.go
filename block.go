@@ -13,10 +13,11 @@ type Block struct {
 	PrevBlockHash []byte
 	Hash          []byte
 	Nonce         int
+	Height        int
 }
 
-func NewBlock(transactions []*Transaction, prevBlockHash []byte) *Block {
-	block := &Block{time.Now().Unix(), transactions, prevBlockHash, []byte{}, 0}
+func NewBlock(transactions []*Transaction, prevBlockHash []byte, height int) *Block {
+	block := &Block{time.Now().Unix(), transactions, prevBlockHash, []byte{}, 0, height}
 	pow := NewProofOfWork(block)
 	nonce, hash := pow.Run()
 	block.Hash = hash
@@ -47,7 +48,7 @@ func (b *Block) HashTransaction() []byte {
 }
 
 func NewGenesisBlock(coinbase *Transaction) *Block {
-	genesisBlock := NewBlock([]*Transaction{coinbase}, []byte{})
+	genesisBlock := NewBlock([]*Transaction{coinbase}, []byte{}, 0)
 	return genesisBlock
 }
 

@@ -9,9 +9,9 @@ import (
 
 const genesisCoinbaseData = "The Times 03/Jan/2009 Chancellor on brink of second bailout for banks"
 const blocksBucket = "blocksBucket"
-const dbFile = "dbFile"
+const dbFile = "blockchain_%s.db"
 
-func dbExists() bool {
+func dbExists(dbFile string) bool {
 	if _, err := os.Stat(dbFile); os.IsNotExist(err) {
 		return false
 	}
